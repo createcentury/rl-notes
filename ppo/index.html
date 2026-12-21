@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ja" xml:lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>PPO（Proximal Policy Optimization）の数学</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+  body{font:16px/1.7 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:#1d1d1f;max-width:780px;margin:0 auto;padding:2rem 1.2rem 4rem}
+  h1{font-size:1.6rem}h2{margin-top:2.2rem;font-size:1.25rem;border-bottom:1px solid #ddd}code{background:#f3f3f5;padding:0 .25em;border-radius:3px}
+  pre code{display:block;padding:.6rem;overflow-x:auto}a{color:#0b5cad}footer{margin-top:3rem;color:#555;font-size:.85rem;border-top:1px solid #ddd}
+  .katex-display{overflow-x:auto;overflow-y:hidden}
+  </style>
+  <script defer=""
+  src="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+ var mathElements = document.getElementsByClassName("math");
+ var macros = [];
+ for (var i = 0; i < mathElements.length; i++) {
+  var texText = mathElements[i].firstChild;
+  if (mathElements[i].tagName == "SPAN") {
+   katex.render(texText.data, mathElements[i], {
+    displayMode: mathElements[i].classList.contains('display'),
+    throwOnError: false,
+    macros: macros,
+    fleqn: false
+   });
+}}});
+  </script>
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.css" />
+</head>
+<body>
+<h1 id="ppoproximal-policy-optimizationの数学">PPO（Proximal Policy
+Optimization）の数学</h1>
+<p>状態：下書き。数式は §9
+の数値チェックで確認した範囲のみ「確認済み」と書く。論文の細部（原論文の記号や定数）は未照合。</p>
+<h2 id="設定と記号">1. 設定と記号</h2>
+<p>MDP を考え、方策 <span class="math inline">\pi_\theta(a\mid
+s)</span>、割引率 <span class="math inline">\gamma</span>、軌道 <span
+class="math inline">\tau=(s_0,a_0,r_0,\dots,s_T)</span> とする。
+目的は期待収益</p>
+<p><span class="math display">
+J(\theta)=\mathbb{E}_{\tau\sim\pi_\theta}\Big[\sum_{t=0}^{T-1}\gamma^t
+r_t\Big].
+</span></p>
+<p>価値関数 <span class="math inline">V(s)</span>、行動価値 <span
+class="math inline">Q(s,a)</span>、アドバンテージ <span
+class="math inline">A(s,a)=Q(s,a)-V(s)</span>。</p>
+<h2 id="方策勾配">2. 方策勾配</h2>
+<p>方策勾配定理により</p>
+<p><span class="math display">
+\nabla_\theta
+J(\theta)=\mathbb{E}_{\tau\sim\pi_\theta}\Big[\sum_{t}\nabla_\theta\log\pi_\theta(a_t\mid
+s_t)\,\Psi_t\Big],
+</span></p>
+<p>ここで <span class="math inline">\Psi_t</span> は <span
+class="math inline">Q</span>、収益 <span
+class="math inline">G_t</span>、アドバンテージ <span
+class="math inline">A_t</span>
+などに置き換えられる。状態だけに依存する基準線 <span
+class="math inline">b(s_t)</span> を引いても、 <span
+class="math inline">\mathbb{E}[\nabla\log\pi(a\mid s)\,b(s)]=0</span>
+なので期待値は変わらず、分散だけが下がる。そのため <span
+class="math inline">\Psi_t=A_t</span> が標準になる。</p>
+<h2 id="重要度サンプリングと代理目的関数">3.
+重要度サンプリングと代理目的関数</h2>
+<p>方策を更新する間はデータを集めた旧方策 <span
+class="math inline">\pi_{\theta_{\rm old}}</span> を使い回す。比</p>
+<p><span class="math display">
+r_t(\theta)=\frac{\pi_\theta(a_t\mid s_t)}{\pi_{\theta_{\rm
+old}}(a_t\mid s_t)}
+</span></p>
+<p>を使って、代理目的関数 <span class="math inline">L^{\rm
+CPI}(\theta)=\mathbb{E}_{\rm old}\big[r_t(\theta)A_t\big]</span>
+を最大化する。 <span class="math inline">\theta=\theta_{\rm old}</span>
+では <span class="math inline">r_t=1</span> かつ <span
+class="math inline">\nabla r_t=\nabla\log\pi_\theta</span> なので、</p>
+<p><span class="math display">
+\nabla_\theta L^{\rm CPI}\big|_{\theta_{\rm
+old}}=\mathbb{E}\big[A_t\nabla\log\pi_{\theta_{\rm old}}(a_t\mid
+s_t)\big]
+</span></p>
+<p>となり、方策勾配と一致する。<span class="math inline">\theta</span>
+が <span class="math inline">\theta_{\rm old}</span>
+から離れるほど、この近似は悪くなる。</p>
+<h2 id="クリップ付き目的関数">4. クリップ付き目的関数</h2>
+<p>更新が大きくなりすぎないように、比をクリップする：</p>
+<p><span class="math display">
+L^{\rm CLIP}(\theta)=\mathbb{E}_t\Big[\min\big(r_t A_t,\
+\mathrm{clip}(r_t,1-\epsilon,1+\epsilon)A_t\big)\Big].
+</span></p>
+<p>サンプルごとの勾配は次のとおり（<span class="math inline">r_t
+A_t</span> と <span class="math inline">\mathrm{clip}(\cdot)A_t</span>
+のどちらが最小かで決まる）：</p>
+<p><span class="math display">
+\nabla_\theta\big[\cdots\big]=
+\begin{cases}
+0 &amp; (A_t&gt;0\ \wedge\ r_t&gt;1+\epsilon)\ \ \text{または}\ \
+(A_t&lt;0\ \wedge\ r_t&lt;1-\epsilon),\\[2pt]
+A_t\,r_t\,\nabla_\theta\log\pi_\theta(a_t\mid s_t) &amp;
+\text{それ以外。}
+\end{cases}
+</span></p>
+<p>意味：アドバンテージが正のとき、比が <span
+class="math inline">1+\epsilon</span>
+を超えて上がったら、それ以上上げる勾配を止める。負のとき、比が <span
+class="math inline">1-\epsilon</span>
+を下回ったら、それ以上下げる勾配を止める。 逆方向（正なのに比が <span
+class="math inline">1-\epsilon</span>
+より小さい、など）のサンプルは、クリップされずに勾配が残る。</p>
+<h2 id="一般化アドバンテージ推定gae">5.
+一般化アドバンテージ推定（GAE）</h2>
+<p>TD 残差</p>
+<p><span class="math display">
+\delta_t=r_t+\gamma V(s_{t+1})-V(s_t),\qquad V(s_T)=0\ \text{（終端）}
+</span></p>
+<p>を使い、</p>
+<p><span class="math display">
+\hat A_t^{\rm
+GAE(\gamma,\lambda)}=\sum_{l=0}^{T-t-1}(\gamma\lambda)^l\,\delta_{t+l}
+</span></p>
+<p>とする。後ろ向きの再帰で計算できる：</p>
+<p><span class="math display">
+\hat A_t=\delta_t+\gamma\lambda\,\hat A_{t+1},\qquad \hat A_T=0.
+</span></p>
+<ul>
+<li><span class="math inline">\lambda=0</span>：<span
+class="math inline">\hat A_t=\delta_t</span>（TD(0)、分散が小さいが
+<span class="math inline">V</span> が不正確だと偏る）。</li>
+<li><span class="math inline">\lambda=1</span>：<span
+class="math inline">\hat A_t=\sum_{l}\gamma^l
+r_{t+l}-V(s_t)</span>（モンテカルロ収益から基準線を引く形、偏りなし、分散が大きい）。</li>
+<li><span class="math inline">\lambda</span>
+は偏りと分散の間の連続的なつまみである。</li>
+</ul>
+<p>実装上の注意：終端以降（パディング位置）の <span
+class="math inline">V</span> をブートストラップに使ってはいけない。<span
+class="math inline">V(s_T)=0</span> をマスクで保証する必要がある（§9
+のチェックは <span class="math inline">V(s_T)=0</span>
+を前提にしている）。</p>
+<h2 id="ppo-の損失">6. PPO の損失</h2>
+<p>価値関数の目標を <span class="math inline">\hat R_t=\hat A_t+V_{\rm
+old}(s_t)</span> とし、</p>
+<p><span class="math display">
+\mathcal{L}(\theta,\phi)=-L^{\rm
+CLIP}(\theta)+c_v\,\mathbb{E}\big[(V_\phi(s_t)-\hat
+R_t)^2\big]-c_e\,\mathbb{E}\big[\mathcal{H}(\pi_\theta(\cdot\mid
+s_t))\big]
+</span></p>
+<p>を最小化する（<span class="math inline">c_v,c_e</span> は係数、<span
+class="math inline">\mathcal{H}</span>
+はエントロピー）。同じデータで複数エポック、ミニバッチごとに更新する。</p>
+<h2 id="言語モデルへの適用">7. 言語モデルへの適用</h2>
+<ul>
+<li>状態＝プロンプト＋ここまでに生成したトークン、行動＝次のトークン。</li>
+<li>正誤だけの報酬（結果報酬）なら、報酬は最後のトークンにだけ置く。中間の
+<span class="math inline">r_t=0</span>、<span
+class="math inline">\gamma=\lambda=1</span> とすると、<span
+class="math inline">\hat A_t=R-V(s_t)</span>（和が打ち消し合う。§9
+で「収益−<span class="math inline">V</span>」との一致を確認）。</li>
+<li>したがって、価値関数（クリティック）の精度がそのまま推定の質になる。クリティックを持たない
+GRPO は、この <span class="math inline">V(s_t)</span>
+を、同じプロンプトの複数応答の平均で置き換える（別ノートで扱う）。</li>
+</ul>
+<h2 id="実装との対応">8. 実装との対応</h2>
+<p>verl の PPO クイックスタートは、クリップ幅 0.2、<span
+class="math inline">\gamma=\lambda=1</span>、クリティックあり、KL
+項なし、という設定で動く。実験は <a
+href="https://createcentury.github.io/experiment-notes/2026-12-19/"
+class="uri">https://createcentury.github.io/experiment-notes/2026-12-19/</a>
+に記録した。</p>
+<h2 id="数値で確認したこと">9. 数値で確認したこと</h2>
+<p><code>rl/checks/ppo_check.py</code>（numpy
+のみ）で、次を確認した。</p>
+<ol type="1">
+<li>GAE の再帰と、定義の和が一致する（<span
+class="math inline">(\gamma,\lambda)=(0.99,0.95),(1,1),(0.9,0),(1,0.5)</span>、最大誤差
+<span class="math inline">4.4\times10^{-16}</span>）。</li>
+<li><span class="math inline">\lambda=0</span> で <span
+class="math inline">\hat A_t=\delta_t</span>、<span
+class="math inline">\gamma=\lambda=1</span> で収益−<span
+class="math inline">V</span> に一致する（誤差 <span
+class="math inline">10^{-16}</span> 台）。</li>
+<li>5 行動の softmax バンディットで、<span
+class="math inline">\theta=\theta_{\rm old}</span>
+における代理目的関数の勾配が、解析的な方策勾配と一致する（誤差 <span
+class="math inline">3\times10^{-11}</span>）。</li>
+<li>クリップ付き目的関数の勾配の式（§4）が、有限差分と一致する。<span
+class="math inline">\theta_{\rm old}</span> から離れた点でも一致する（64
+サンプル中 34 個がクリップされる状態で、最大誤差 <span
+class="math inline">4\times10^{-12}</span>）。</li>
+</ol>
+<p>最初のバージョンでは、「離れた点」の確認でクリップされたサンプルが 0
+個で、クリップ領域を実際には検査していなかった。改善方向に大きく動かした点に変えて、クリップされるサンプルが
+1 個以上あることをテストで保証した。</p>
+<p>確認していないこと：原論文の細部との照合、実際の言語モデルでの数値、価値関数のクリッピング（原論文の補助的な工夫）。</p>
+<h2 id="参考文献">参考文献</h2>
+<ul>
+<li>Schulman et al., <em>Proximal Policy Optimization Algorithms</em>,
+arXiv:1707.06347 (2017).</li>
+<li>Schulman et al., <em>High-Dimensional Continuous Control Using
+Generalized Advantage Estimation</em>, arXiv:1506.02438 (2015).</li>
+<li>Sutton et al., <em>Policy Gradient Methods for Reinforcement
+Learning with Function Approximation</em>, NeurIPS 1999.</li>
+</ul>
+<p>（上の 3
+件は記憶に基づく。公開前に原典を開いて、題名と番号を照合すること。）</p>
+<p>作成日：2026-12-21 / 最終更新日：2026-12-21</p>
+<footer><p><a href="../">&larr; 一覧</a> · 勉強ノートの下書き（査読なし）。AI コーディングアシスタント（Claude Code）と作成し、数式は同梱の数値チェック
+（<a href="../ppo_check.py">ppo_check.py</a>）で確認できた範囲のみ「確認済み」と記載。誤りの指摘歓迎。</p></footer>
+</body>
+</html>
