@@ -4,6 +4,8 @@ import shutil, subprocess
 SRC = "../study-notes/rl"
 shutil.copy(f"{SRC}/checks/ppo_check.py", "ppo_check.py")
 shutil.copy(f"{SRC}/checks/is_check.py", "is_check.py")
+for fn in ("fig_is_gaussian.png", "fig_is_ratio_product.png"):
+    shutil.copy(f"{SRC}/figures/{fn}", f"importance-sampling/{fn}")
 subprocess.run(["pandoc", f"{SRC}/ppo.md", "-f", "markdown+tex_math_dollars", "-t", "html5", "--standalone", "--katex",
                 "--metadata", "pagetitle=The mathematics of PPO", "--metadata", "lang=en",
                 "-H", "header.html", "-A", "footer.html", "-o", "ppo/index.html"], check=True)

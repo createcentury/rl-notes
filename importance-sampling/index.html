@@ -274,6 +274,18 @@ class="math inline">\sigma=0.6</span> the partial integrals grow without
 bound.) With infinite variance the usual <span
 class="math inline">1/\sqrt n</span> behaviour is lost and a few huge
 weights dominate the sum.</p>
+<figure>
+<img src="fig_is_gaussian.png"
+alt="Left: the target p, three proposals (dashed) and their weights p/q (thin lines, log scale). The narrow proposal \sigma=0.6 has weights that grow without bound in the tails. Right: \mathbb{E}_q[w^2] against \sigma; it is infinite for \sigma^2\le 1/2." />
+<figcaption aria-hidden="true">Left: the target <span
+class="math inline">p</span>, three proposals (dashed) and their weights
+<span class="math inline">p/q</span> (thin lines, log scale). The narrow
+proposal <span class="math inline">\sigma=0.6</span> has weights that
+grow without bound in the tails. Right: <span
+class="math inline">\mathbb{E}_q[w^2]</span> against <span
+class="math inline">\sigma</span>; it is infinite for <span
+class="math inline">\sigma^2\le 1/2</span>.</figcaption>
+</figure>
 <h2 id="sequences-why-ratios-multiply-and-why-that-is-dangerous">5.
 Sequences: why ratios multiply, and why that is dangerous</h2>
 <p>For a trajectory <span
@@ -300,6 +312,24 @@ class="math inline">1.2\times10^{22}</span> at <span
 class="math inline">T=50</span>. For responses of hundreds of tokens the
 product is useless unless the policies are very close: this is the
 quantitative reason for trust regions and for per-step ratios.</p>
+<figure>
+<img src="fig_is_ratio_product.png"
+alt="Left: variance of the product of ratios against the horizon T for three policy pairs with single-step variance v (formula; the numbers above use a much larger v). Right: the effective-sample-size fraction n_{\rm eff}/n of the weights \rho_{0:T}: line =(1+v)^{-T} (the population quantity (\mathbb{E}\rho)^2/\mathbb{E}\rho^2), dots from 20,000 sampled trajectories. For the largest v the sample value falls well above the formula beyond T\approx 30: a finite sample rarely contains the few trajectories that carry the variance, which is the heavy-tail behaviour of §4." />
+<figcaption aria-hidden="true">Left: variance of the product of ratios
+against the horizon <span class="math inline">T</span> for three policy
+pairs with single-step variance <span class="math inline">v</span>
+(formula; the numbers above use a much larger <span
+class="math inline">v</span>). Right: the effective-sample-size fraction
+<span class="math inline">n_{\rm eff}/n</span> of the weights <span
+class="math inline">\rho_{0:T}</span>: line <span
+class="math inline">=(1+v)^{-T}</span> (the population quantity <span
+class="math inline">(\mathbb{E}\rho)^2/\mathbb{E}\rho^2</span>), dots
+from 20,000 sampled trajectories. For the largest <span
+class="math inline">v</span> the sample value falls well above the
+formula beyond <span class="math inline">T\approx 30</span>: a finite
+sample rarely contains the few trajectories that carry the variance,
+which is the heavy-tail behaviour of §4.</figcaption>
+</figure>
 <p><strong>Per-decision importance sampling.</strong> The reward at time
 <span class="math inline">t</span> depends only on the first <span
 class="math inline">t+1</span> actions, and <span
@@ -341,7 +371,9 @@ class="math inline">1</span>. These two points are from practice, not
 derived or checked here.</p>
 <h2 id="what-was-checked-numerically">8. What was checked
 numerically</h2>
-<p><code>rl/checks/is_check.py</code> (numpy only) checks:</p>
+<p><code>rl/checks/is_check.py</code> (numpy only) checks (the figures
+are drawn by <code>rl/checks/make_is_figs.py</code>; they are not part
+of the checks):</p>
 <ol type="1">
 <li>On a 6-point discrete example (exact expectations), <span
 class="math inline">\mathbb{E}_q[wf]=\mathbb{E}_p[f]</span> (difference
