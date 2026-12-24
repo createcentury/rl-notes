@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>The mathematics of importance sampling</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+  body{font:16px/1.7 system-ui,-apple-system,sans-serif;color:#1d1d1f;max-width:780px;margin:0 auto;padding:2rem 1.2rem 4rem}
+  h1{font-size:1.6rem}h2{margin-top:2.2rem;font-size:1.25rem;border-bottom:1px solid #ddd}code{background:#f3f3f5;padding:0 .25em;border-radius:3px}
+  pre code{display:block;padding:.6rem;overflow-x:auto}a{color:#0b5cad}footer{margin-top:3rem;color:#555;font-size:.85rem;border-top:1px solid #ddd}
+  .katex-display{overflow-x:auto;overflow-y:hidden}
+  </style>
+  <script defer=""
+  src="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+ var mathElements = document.getElementsByClassName("math");
+ var macros = [];
+ for (var i = 0; i < mathElements.length; i++) {
+  var texText = mathElements[i].firstChild;
+  if (mathElements[i].tagName == "SPAN") {
+   katex.render(texText.data, mathElements[i], {
+    displayMode: mathElements[i].classList.contains('display'),
+    throwOnError: false,
+    macros: macros,
+    fleqn: false
+   });
+}}});
+  </script>
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.css" />
+</head>
+<body>
+<h1 id="the-mathematics-of-importance-sampling-for-off-policy-rl">The
+mathematics of importance sampling (for off-policy RL)</h1>
+<p>Status: draft. A statement is marked “checked” only if it is covered
+by the numerical checks in §8. Several statements are from memory and
+are listed as not checked at the end of §8; the references have not been
+opened.</p>
+<h2 id="setting">1. Setting</h2>
+<p>We want an expectation under a target density <span
+class="math inline">p</span>, <span class="math display">
+\mu = \mathbb{E}_{x\sim p}[f(x)] = \int f(x)\,p(x)\,dx ,
+</span> but we can only sample from a proposal <span
+class="math inline">q</span>. We need <span
+class="math inline">q(x)&gt;0</span> wherever <span
+class="math inline">p(x)f(x)\neq 0</span>. The <strong>importance
+weight</strong> is <span class="math inline">w(x)=p(x)/q(x)</span>.</p>
+<h2 id="the-ordinary-estimator">2. The ordinary estimator</h2>
+<p>With <span class="math inline">x_1,\dots,x_n\sim q</span>
+independent, <span class="math display">
+\hat\mu_{\rm IS}=\frac1n\sum_{i=1}^n w(x_i)f(x_i).
+</span></p>
+<p><strong>Unbiased.</strong> <span
+class="math inline">\mathbb{E}_q[wf]=\int \frac pq f\,q\,dx=\int
+fp\,dx=\mu</span>. (checked)</p>
+<p><strong>Variance.</strong> <span class="math display">
+\operatorname{Var}(\hat\mu_{\rm
+IS})=\frac1n\Big(\mathbb{E}_q[w^2f^2]-\mu^2\Big)=\frac1n\Big(\mathbb{E}_p[w
+f^2]-\mu^2\Big).
+</span> The variance can be much larger or much smaller than that of
+plain sampling from <span class="math inline">p</span>, depending on
+<span class="math inline">q</span>.</p>
+<p><strong>Best proposal.</strong> For <span class="math inline">f\ge
+0</span>, <span class="math inline">q^{\star}(x)=p(x)f(x)/\mu</span>
+gives <span class="math inline">w f\equiv\mu</span> and zero variance.
+It requires <span class="math inline">\mu</span>, so it is only a guide:
+the proposal should put mass where <span
+class="math inline">p\,|f|</span> is large. (checked for a discrete
+example)</p>
+<p><strong>Facts about the weights.</strong> If <span
+class="math inline">q&gt;0</span> wherever <span
+class="math inline">p&gt;0</span>, then <span
+class="math inline">\mathbb{E}_q[w]=1</span> (checked) and <span
+class="math inline">\operatorname{Var}_q(w)=\mathbb{E}_q[w^2]-1=\chi^2(p\,\|\,q)</span>.</p>
+<h2 id="self-normalised-importance-sampling">3. Self-normalised
+importance sampling</h2>
+<p>If <span class="math inline">p</span> is known only up to a constant,
+or to reduce variance, use <span class="math display">
+\tilde\mu=\frac{\sum_i w(x_i)f(x_i)}{\sum_i w(x_i)} .
+</span> It is <strong>consistent</strong> but <strong>biased</strong>. A
+delta-method expansion gives, to leading order, <span
+class="math display">
+\mathbb{E}[\tilde\mu]-\mu\;\approx\;\frac1n\Big(\mu\operatorname{Var}_q(w)-\operatorname{Cov}_q(wf,\,w)\Big),
+</span> so the bias shrinks like <span class="math inline">1/n</span>
+(checked numerically, §8). The ordinary estimator has no such bias.</p>
+<p><strong>Effective sample size.</strong> A common summary of weight
+degeneracy is <span class="math display">
+n_{\rm eff}=\frac{(\sum_i w_i)^2}{\sum_i w_i^2}\in[1,n],
+</span> equal to <span class="math inline">n</span> for equal weights
+and <span class="math inline">1</span> when one weight carries all the
+mass (both checked). That <span class="math inline">n_{\rm eff}</span>
+approximates the number of independent draws from <span
+class="math inline">p</span> that would give the same variance is a
+heuristic, not an exact statement (not checked).</p>
+<h2 id="when-the-variance-is-infinite">4. When the variance is
+infinite</h2>
+<p>The variance in §2 involves <span
+class="math inline">\mathbb{E}_q[w^2f^2]</span>. If <span
+class="math inline">q</span> has lighter tails than <span
+class="math inline">p</span>, this can be infinite although the
+estimator is still unbiased.</p>
+<p><strong>Example.</strong> <span class="math inline">p=\mathcal
+N(0,1)</span>, <span class="math inline">q=\mathcal
+N(0,\sigma^2)</span>, <span class="math inline">f\equiv1</span>. Then
+<span class="math display">
+\mathbb{E}_q[w^2]=\int\frac{p^2}{q}\,dx=\frac{\sigma}{\sqrt{2-1/\sigma^2}},\qquad\text{finite
+if and only if }\sigma^2&gt;\tfrac12 .
+</span> (checked by numerical integration for <span
+class="math inline">\sigma=0.8,1,1.5,2</span>; for <span
+class="math inline">\sigma=0.6</span> the partial integrals grow without
+bound.) With infinite variance the usual <span
+class="math inline">1/\sqrt n</span> behaviour is lost and a few huge
+weights dominate the sum.</p>
+<h2 id="sequences-why-ratios-multiply-and-why-that-is-dangerous">5.
+Sequences: why ratios multiply, and why that is dangerous</h2>
+<p>For a trajectory <span
+class="math inline">\tau=(s_0,a_0,\dots,a_{T-1})</span> sampled with the
+old policy, the environment’s transition probabilities cancel in <span
+class="math inline">p/q</span>: <span class="math display">
+\rho_{0:T}=\prod_{t=0}^{T-1}\frac{\pi_{\rm new}(a_t\mid s_t)}{\pi_{\rm
+old}(a_t\mid s_t)},\qquad
+J(\pi_{\rm new})=\mathbb{E}_{\tau\sim\pi_{\rm
+old}}\big[\rho_{0:T}\,R(\tau)\big].
+</span> Each factor has mean <span class="math inline">1</span> under
+<span class="math inline">\pi_{\rm old}</span>. If the single-step ratio
+has variance <span class="math inline">v</span> and steps were
+independent, then <span class="math display">
+\operatorname{Var}(\rho_{0:T})=(1+v)^T-1,
+</span> <strong>exponential in the horizon <span
+class="math inline">T</span></strong> (checked by exact enumeration for
+<span class="math inline">T\le 5</span>; the values for larger <span
+class="math inline">T</span> are the formula). With an example of <span
+class="math inline">v=1.76</span> (two quite different 4-action
+policies) the variance is <span class="math inline">160</span> at <span
+class="math inline">T=5</span> and <span
+class="math inline">1.2\times10^{22}</span> at <span
+class="math inline">T=50</span>. For responses of hundreds of tokens the
+product is useless unless the policies are very close: this is the
+quantitative reason for trust regions and for per-step ratios.</p>
+<p><strong>Per-decision importance sampling.</strong> The reward at time
+<span class="math inline">t</span> depends only on the first <span
+class="math inline">t+1</span> actions, and <span
+class="math inline">\mathbb{E}[\rho_{t+1:T}\mid\text{history}]=1</span>,
+so the later factors can be dropped: <span class="math display">
+J(\pi_{\rm new})=\mathbb{E}_{\pi_{\rm
+old}}\Big[\sum_{t}\gamma^t\,\rho_{0:t}\,r_t\Big].
+</span> This is unbiased and has lower variance than weighting the whole
+return by <span class="math inline">\rho_{0:T}</span> (unbiasedness
+checked by exact enumeration, <span class="math inline">T=3</span>; the
+variance comparison is not checked).</p>
+<h2 id="the-link-to-ppo">6. The link to PPO</h2>
+<p>The surrogate in the PPO note uses a <strong>one-step</strong> ratio
+<span class="math inline">r_t(\theta)=\pi_\theta(a_t\mid
+s_t)/\pi_{\theta_{\rm old}}(a_t\mid s_t)</span>, not the product <span
+class="math inline">\rho_{0:t}</span>. It is an importance weight for
+the action given the state; the mismatch between the state distributions
+of the two policies is not corrected. At <span
+class="math inline">\theta=\theta_{\rm old}</span> its gradient equals
+the policy gradient (checked in the PPO note). The clip keeps <span
+class="math inline">r_t</span> near <span class="math inline">1</span>,
+which keeps this approximation, and the variance of the weights, under
+control.</p>
+<h2 id="truncated-weights">7. Truncated weights</h2>
+<p>Replacing <span class="math inline">w</span> by <span
+class="math inline">\min(w,c)</span> trades bias for variance. For <span
+class="math inline">f\ge0</span>, <span class="math display">
+\mathbb{E}_q[\min(w,c)\,f]-\mu=-\mathbb{E}_q\big[(w-c)_+\,f\big]\le 0 ,
+</span> (checked), so truncation underestimates; the loss is the
+contribution of the large weights. Methods in off-policy RL that clip
+ratios (for example V-trace, Retrace) are of this kind (from memory; not
+checked).</p>
+<p>In language-model training, ratios are usually taken per token and
+clipped; some methods use sequence-level or length-normalised ratios. A
+practical complication is that the sampler (for example an inference
+engine) and the trainer can assign slightly different probabilities to
+the same token, so even “on-policy” data has ratios different from <span
+class="math inline">1</span>. These two points are from practice, not
+derived or checked here.</p>
+<h2 id="what-was-checked-numerically">8. What was checked
+numerically</h2>
+<p><code>rl/checks/is_check.py</code> (numpy only) checks:</p>
+<ol type="1">
+<li>On a 6-point discrete example (exact expectations), <span
+class="math inline">\mathbb{E}_q[wf]=\mathbb{E}_p[f]</span> (difference
+<span class="math inline">0</span>), <span
+class="math inline">\mathbb{E}_q[w]=1</span> (error <span
+class="math inline">2\times10^{-16}</span>), and with <span
+class="math inline">q^{\star}\propto p|f|</span> the variance is <span
+class="math inline">0</span> (to <span
+class="math inline">2\times10^{-16}</span>).</li>
+<li>Monte Carlo (<span class="math inline">n=10,100,1000</span>): the
+ordinary estimator shows no bias beyond noise; the self-normalised bias
+times <span class="math inline">n</span> is <span
+class="math inline">-0.65,-0.59,-0.63</span> against the leading-order
+prediction <span class="math inline">-0.59</span>.</li>
+<li><span class="math inline">n_{\rm eff}=n</span> for equal weights and
+<span class="math inline">1</span> for a single nonzero weight.</li>
+<li>Gaussian example: the numerical <span
+class="math inline">\mathbb{E}_q[w^2]</span> matches <span
+class="math inline">\sigma/\sqrt{2-1/\sigma^2}</span> to relative error
+below <span class="math inline">10^{-6}</span> for <span
+class="math inline">\sigma=0.8,1,1.5,2</span>; for <span
+class="math inline">\sigma=0.6</span> the partial integral is <span
+class="math inline">1.3\times10^5</span> up to <span
+class="math inline">|x|=6</span> and <span
+class="math inline">1.1\times10^{23}</span> up to <span
+class="math inline">|x|=12</span>.</li>
+<li>For two 4-action policies, the variance of the product of ratios
+equals <span class="math inline">(1+v)^T-1</span> by exact enumeration
+for <span class="math inline">T\le 5</span> (mean exactly <span
+class="math inline">1</span>).</li>
+<li>Per-decision and whole-trajectory importance sampling both reproduce
+the true discounted return (<span class="math inline">T=3</span>, exact
+enumeration, error below <span
+class="math inline">10^{-12}</span>).</li>
+<li>The bias of truncated weights equals <span
+class="math inline">-\mathbb{E}_q[(w-c)_+f]</span> (error below <span
+class="math inline">10^{-14}</span>).</li>
+</ol>
+<p>In the first version of check 2, the proposal had an extremely rare
+state with weight above <span class="math inline">4000</span>; the
+self-normalised “bias” did not shrink with <span
+class="math inline">n</span> at all (it stayed near <span
+class="math inline">-0.2</span> up to <span
+class="math inline">n=1000</span>). This is the heavy-tail failure of
+§4, not a bug in the estimator. The example was changed to a proposal
+mixed with a uniform distribution (bounded weights).</p>
+<p>Not checked: the variance comparison of per-decision versus
+whole-trajectory weights, the <span class="math inline">n_{\rm
+eff}</span> interpretation, behaviour for real policies or language
+models, V-trace/Retrace, and the statements about language-model
+practice in §7.</p>
+<h2 id="references">References</h2>
+<ul>
+<li>Owen, <em>Monte Carlo theory, methods and examples</em> (online
+book), chapter on importance sampling.</li>
+<li>Precup, Sutton, Singh, <em>Eligibility traces for off-policy policy
+evaluation</em>, ICML 2000 (per-decision importance sampling).</li>
+<li>Schulman et al., <em>Proximal Policy Optimization Algorithms</em>,
+arXiv:1707.06347 (2017).</li>
+<li>Espeholt et al., <em>IMPALA</em>, ICML 2018 (V-trace). Munos et al.,
+<em>Safe and efficient off-policy reinforcement learning</em>, NeurIPS
+2016 (Retrace).</li>
+</ul>
+<p>(Cited from memory. Open the originals and verify titles and
+identifiers before relying on them.)</p>
+<p>Created: 2026-12-24 / Last updated: 2026-12-24</p>
+<footer><p><a href="../">&larr; index</a> &middot; Draft study notes, not peer reviewed. Written with an AI coding assistant (Claude Code); a statement is marked "checked" only if it is covered by the bundled numerical checks (<a href="../ppo_check.py">ppo_check.py</a>, <a href="../is_check.py">is_check.py</a>). Corrections welcome.</p></footer>
+</body>
+</html>
